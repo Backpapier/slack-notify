@@ -1,0 +1,44 @@
+name: Slack pipeline status
+description: >
+  Keeps one Slack message per pipeline run up to date: "running" at the start,
+  rewritten with the outcome at the end, plus a reply in its thread.
+
+inputs:
+  mode:
+    description: '"start" posts the message, "finish" rewrites it and answers in its thread.'
+    required: true
+  token:
+    description: Bot token of the Slack app. Without it nothing is sent and the step still succeeds.
+    required: false
+  channel:
+    description: Channel id (not the name), e.g. C0123456789.
+    required: true
+  ts:
+    description: 'finish: the "ts" output of the start step.'
+    required: false
+  needs:
+    description: 'finish: toJSON(needs) of the job, the result of every other job.'
+    required: false
+  deploy-jobs:
+    description: 'finish: "job=label" pairs of the deploy jobs, e.g. "deploy-staging=Staging deploy-prod=Prod".'
+    required: false
+
+outputs:
+  ts:
+    description: 'start: id of the posted message, to pass to the finish step.'
+    value: ${{ steps.notify.outputs.ts }}
+
+runs:
+  using: composite
+  steps:
+    - id: notify
+      shell: bash
+      env:
+        MODE: ${{ inputs.mode }}
+        SLACK_BOT_TOKEN: ${{ inputs.token }}
+        SLACK_CHANNEL: ${{ inputs.channel }}
+        SLACK_MESSAGE_TS: ${{ inputs.ts }}
+        NEEDS_JSON: ${{ inputs.needs }}
+        DEPLOY_JOBS: ${{ inputs.deploy-jobs }}
+        COMMIT_SUBJECT: ${{ github.event.head_commit.message }}
+      run: '"$GITHUB_ACTION_PATH/notify-slack.sh" "$MODE"'
