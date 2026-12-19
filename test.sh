@@ -30,11 +30,11 @@ if not ok:
 
 ./notify-slack.sh start | check "start posts" "post|shop (main): Pipeline running"
 SLACK_MESSAGE_TS=$TS NEEDS_JSON=$OK ./notify-slack.sh finish \
-  | check "success: update, quiet reply" "update|shop (main): Deployed to Prod" "reply|:white_check_mark: Deployed to Prod  ·  1m 2"
+  | check "success: update only, no reply" "update|shop (main): Deployed to Prod"
 SLACK_MESSAGE_TS=$TS NEEDS_JSON=$BAD ./notify-slack.sh finish \
   | check "failure: update, reply shown in channel" "update|shop (main): Failed in checks" "reply+channel|<!channel> :distorted_face: Failed in checks"
 SLACK_MESSAGE_TS=$TS NEEDS_JSON=$NONE ./notify-slack.sh finish \
-  | check "nothing deployed" "update|shop (main): Passed, nothing deployed" "reply|"
+  | check "nothing deployed: update only" "update|shop (main): Passed, nothing deployed"
 SLACK_MESSAGE_TS= NEEDS_JSON=$OK ./notify-slack.sh finish | check "finish without start posts once" "post|shop (main): Deployed to Prod"
 SLACK_MESSAGE_TS= NEEDS_JSON=$BAD ./notify-slack.sh finish | check "failure without start: mention in the message" "post|<!channel> shop (main): Failed in checks"
 SLACK_MESSAGE_TS=$TS NEEDS_JSON=$BAD FAILURE_MENTION=none ./notify-slack.sh finish \

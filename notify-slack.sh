@@ -3,12 +3,12 @@
 # starts, then the same message is rewritten with the outcome.
 #
 #   notify-slack.sh start    posts the message, writes its id to $GITHUB_OUTPUT (ts)
-#   notify-slack.sh finish   rewrites it (or posts a new one if there is no id) and
-#                            answers in its thread with the outcome
+#   notify-slack.sh finish   rewrites it (or posts a new one if there is no id); a
+#                            failure is also answered in its thread
 #
-# Slack sends no notification for an edited message, so the outcome is also posted
-# as a reply in the thread. A failure is shown in the channel as well, which is what
-# triggers the notification; a success stays in the thread and keeps the channel quiet.
+# Slack sends no notification for an edited message. A failure is therefore answered
+# in the thread, shown in the channel as well and mentions the channel, which is what
+# notifies. A success only rewrites the message and keeps the channel quiet.
 #
 #   SLACK_BOT_TOKEN    bot token of the Slack app (secret); without it nothing happens
 #   SLACK_CHANNEL      channel id
@@ -94,7 +94,7 @@ body = {
 }
 # A failure mentions the channel: that notifies everyone in it, whatever their
 # notification setting. In a thread a mention only counts when the reply is also
-# shown in the channel, which is the case for failures (reply_broadcast).
+# shown in the channel (reply_broadcast).
 mention = os.environ.get("FAILURE_MENTION", "").strip() or "<!channel>"
 mention = "" if not failed or mention.lower() == "none" else mention + " "
 method = "chat.postMessage"
@@ -104,12 +104,12 @@ else:
     # No message to answer to: the mention goes into the message itself.
     body["text"] = mention + body["text"]
 calls = [(method, body)]
-if method == "chat.update":
+if method == "chat.update" and failed:
     calls.append(("chat.postMessage", {
         "channel": channel,
         "thread_ts": ts,
         "text": mention + "  ·  ".join(details),
-        "reply_broadcast": bool(failed),
+        "reply_broadcast": True,
         "unfurl_links": False,
     }))
 
@@ -144,6 +144,6 @@ if mode == "start" and os.environ.get("GITHUB_OUTPUT"):
         out.write(f"ts={answer.get('ts', '')}\n")
 for extra in calls[1:]:
     if send(*extra) is not None:
-        print("Outcome posted in the thread.")
+        print("Failure posted in the thread.")
 PY
 exit 0

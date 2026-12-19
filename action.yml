@@ -1,11 +1,11 @@
 name: Slack pipeline status
 description: >
   Keeps one Slack message per pipeline run up to date: "running" at the start,
-  rewritten with the outcome at the end, plus a reply in its thread.
+  rewritten with the outcome at the end. A failure is also answered in its thread.
 
 inputs:
   mode:
-    description: '"start" posts the message, "finish" rewrites it and answers in its thread.'
+    description: '"start" posts the message, "finish" rewrites it; a failure is also answered in its thread.'
     required: true
   token:
     description: Bot token of the Slack app. Without it nothing is sent and the step still succeeds.
