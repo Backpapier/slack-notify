@@ -8,7 +8,10 @@ one place.
 - At the end it rewrites that message with the outcome ("Deployed to Prod",
   "Failed in checks", "Passed, nothing deployed") and answers in its thread.
 - Slack sends no notification for an edited message. A failure is therefore also shown
-  in the channel, which triggers the notification; a success stays in the thread.
+  in the channel and mentions `@channel`, which notifies everyone in it whatever their
+  notification setting. A success stays in the thread and keeps the channel quiet.
+  `failure-mention` changes who is mentioned (`'<@U0123456789>'`, `'<!here>'`) or
+  switches it off (`none`).
 - A Slack outage or a missing token never fails the pipeline.
 
 ## Usage

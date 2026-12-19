@@ -15,6 +15,9 @@
 #   SLACK_MESSAGE_TS   finish: id of the message from "start"
 #   NEEDS_JSON         finish: toJSON(needs), the result of every other job
 #   DEPLOY_JOBS        finish: "job=label" pairs, e.g. "deploy-staging-deploio=Staging"
+#   FAILURE_MENTION    finish: who is mentioned when the run failed, default "<!channel>".
+#                      A mention notifies whatever the channel's notification setting
+#                      is. "none" switches it off.
 #   COMMIT_SUBJECT     commit message; its first line is shown. Without it the script
 #                      asks git (needs a checkout) and falls back to the short SHA.
 #
@@ -89,15 +92,23 @@ body = {
     "attachments": [{"color": color, "blocks": blocks}],
     "unfurl_links": False,
 }
+# A failure mentions the channel: that notifies everyone in it, whatever their
+# notification setting. In a thread a mention only counts when the reply is also
+# shown in the channel, which is the case for failures (reply_broadcast).
+mention = os.environ.get("FAILURE_MENTION", "").strip() or "<!channel>"
+mention = "" if not failed or mention.lower() == "none" else mention + " "
 method = "chat.postMessage"
 if mode == "finish" and ts:
     method, body["ts"] = "chat.update", ts
+else:
+    # No message to answer to: the mention goes into the message itself.
+    body["text"] = mention + body["text"]
 calls = [(method, body)]
 if method == "chat.update":
     calls.append(("chat.postMessage", {
         "channel": channel,
         "thread_ts": ts,
-        "text": "  ·  ".join(details),
+        "text": mention + "  ·  ".join(details),
         "reply_broadcast": bool(failed),
         "unfurl_links": False,
     }))

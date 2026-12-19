@@ -32,10 +32,15 @@ if not ok:
 SLACK_MESSAGE_TS=$TS NEEDS_JSON=$OK ./notify-slack.sh finish \
   | check "success: update, quiet reply" "update|shop (main): Deployed to Prod" "reply|:white_check_mark: Deployed to Prod  ·  1m 2"
 SLACK_MESSAGE_TS=$TS NEEDS_JSON=$BAD ./notify-slack.sh finish \
-  | check "failure: update, reply shown in channel" "update|shop (main): Failed in checks" "reply+channel|:distorted_face: Failed in checks"
+  | check "failure: update, reply shown in channel" "update|shop (main): Failed in checks" "reply+channel|<!channel> :distorted_face: Failed in checks"
 SLACK_MESSAGE_TS=$TS NEEDS_JSON=$NONE ./notify-slack.sh finish \
   | check "nothing deployed" "update|shop (main): Passed, nothing deployed" "reply|"
 SLACK_MESSAGE_TS= NEEDS_JSON=$OK ./notify-slack.sh finish | check "finish without start posts once" "post|shop (main): Deployed to Prod"
+SLACK_MESSAGE_TS= NEEDS_JSON=$BAD ./notify-slack.sh finish | check "failure without start: mention in the message" "post|<!channel> shop (main): Failed in checks"
+SLACK_MESSAGE_TS=$TS NEEDS_JSON=$BAD FAILURE_MENTION=none ./notify-slack.sh finish \
+  | check "failure-mention none" "update|shop (main): Failed in checks" "reply+channel|:distorted_face: Failed in checks"
+SLACK_MESSAGE_TS=$TS NEEDS_JSON=$BAD FAILURE_MENTION='<@U123>' ./notify-slack.sh finish \
+  | check "failure-mention a person" "update|" "reply+channel|<@U123> :distorted_face:"
 
 subject=$(./notify-slack.sh start | python3 -c 'import json,sys; print(json.load(sys.stdin)["attachments"][0]["blocks"][0]["text"]["text"])')
 [[ "$subject" == *"feat: &lt;b&gt;first&lt;/b&gt; line" && "$subject" != *body* ]] && echo "ok   first line of the commit message, escaped" || { echo "FAIL subject: $subject"; exit 1; }

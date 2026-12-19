@@ -22,6 +22,10 @@ inputs:
   deploy-jobs:
     description: 'finish: "job=label" pairs of the deploy jobs, e.g. "deploy-staging=Staging deploy-prod=Prod".'
     required: false
+  failure-mention:
+    description: 'finish: who is mentioned when the run failed. Default "<!channel>"; "none" switches it off.'
+    required: false
+    default: '<!channel>'
 
 outputs:
   ts:
@@ -40,5 +44,6 @@ runs:
         SLACK_MESSAGE_TS: ${{ inputs.ts }}
         NEEDS_JSON: ${{ inputs.needs }}
         DEPLOY_JOBS: ${{ inputs.deploy-jobs }}
+        FAILURE_MENTION: ${{ inputs.failure-mention }}
         COMMIT_SUBJECT: ${{ github.event.head_commit.message }}
       run: '"$GITHUB_ACTION_PATH/notify-slack.sh" "$MODE"'
